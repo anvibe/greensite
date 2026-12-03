@@ -17,6 +17,9 @@ export const uniforms = {
   uHover: { value: 0 },                     // 0..1 while the cursor is on the specimen
   uBrush: { value: new THREE.Vector2() },   // eased cursor position, clip space
   uRes: { value: new THREE.Vector2(1, 1) }, // drawing buffer size
+  uGlass: { value: 0 },     // 1 for a specimen with a glass interior
+  uDrawn: { value: 2 },     // how far the rising sap has traced it, along aGrow
+  uLine: { value: 2 },      // screen height of the sweep: alive below, glass above
 };
 
 /* How strongly the cursor is "undoing" a point: shared by the solid surface and its particles. */
@@ -145,12 +148,12 @@ export function atmosphere(count) {
 /* Make a lit material appear only inside the reveal radius, with a glowing edge. */
 export function dissolvable(material) {
   material.onBeforeCompile = (shader) => {
-    for (const k of ['uReveal', 'uOrigin', 'uGlow', 'uTime', 'uHover', 'uBrush', 'uRes']) shader.uniforms[k] = uniforms[k];
+    for (const k of ['uReveal', 'uOrigin', 'uGlow', 'uTime', 'uHover', 'uBrush', 'uRes', 'uGlass', 'uLine']) shader.uniforms[k] = uniforms[k];
     shader.vertexShader = 'varying vec3 vWorld;\n' + shader.vertexShader.replace('#include <project_vertex>',
       '#include <project_vertex>\n vWorld = (modelMatrix * vec4(transformed, 1.)).xyz;');
-    shader.fragmentShader = 'uniform float uReveal, uGlow, uTime, uHover; uniform vec3 uOrigin; uniform vec2 uBrush, uRes; varying vec3 vWorld;\n' + BRUSH + '\n' + shader.fragmentShader
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n float gap = uReveal - distance(vWorld, uOrigin); if (gap < 0.) discard;\n float inside = brush(gl_FragCoord.xy / uRes * 2. - 1., uRes.x / uRes.y); if (inside > 0.) discard;')
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.rgb += vec3(.9,1.5,.45) * (smoothstep(.2, 0., gap) * uGlow + smoothstep(-.035, 0., inside) * step(.001, uHover));');
+    shader.fragmentShader = 'uniform float uReveal, uGlow, uTime, uHover, uGlass, uLine; uniform vec3 uOrigin; uniform vec2 uBrush, uRes; varying vec3 vWorld;\n' + BRUSH + '\n' + shader.fragmentShader
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n float gap = uReveal - distance(vWorld, uOrigin); if (gap < 0.) discard;\n float inside = brush(gl_FragCoord.xy / uRes * 2. - 1., uRes.x / uRes.y); if (inside > 0. && uGlass < .5) discard;\n if (uGlass > .5) { vec2 ndc = gl_FragCoord.xy / uRes * 2. - 1.; if (ndc.y > uLine || (uHover > .001 && length((ndc - uBrush) * vec2(uRes.x / uRes.y, 1.)) < .218 * uHover)) discard; }')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.rgb += vec3(.9,1.5,.45) * (smoothstep(.2, 0., gap) * uGlow + smoothstep(-.035, 0., inside) * step(.001, uHover) * (1. - uGlass));');
   };
   material.needsUpdate = true;
 }

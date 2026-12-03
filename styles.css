@@ -12,7 +12,6 @@
   --sans: "Instrument Sans", "Helvetica Neue", system-ui, sans-serif;
   --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
 }
-:root.light { --bg: var(--ivory); --surface: #fbfaf3; --text: var(--forest); --muted: #566046; --line: rgba(17,25,16,.14); --accent: #4d6424; --cyan: #4d6424; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; }
 body { background: var(--bg); color: var(--text); font: 15px/1.55 var(--sans); overflow-x: hidden; }
@@ -25,7 +24,6 @@ h1, h2, h3 { font-weight: 400; letter-spacing: -.015em; line-height: 1.08; }
 /* Instrument Serif has small lowercase: size it by x-height so headings keep their presence */
 h1, h2, h3, blockquote, .brand, .drawer span { font-size-adjust: .46; }
 h1 em, h2 em { color: var(--spore); }
-:root.light .studies h2 em, :root.light .features h2 em { color: var(--accent); }
 h2 { font-size: clamp(32px, 4.4vw, 56px); }
 canvas { display: block; }
 [hidden] { display: none !important; }
@@ -133,12 +131,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 50; pointer-event
   --edge: linear-gradient(152deg, rgba(255,255,255,.55), rgba(255,255,255,.1) 28%, rgba(255,255,255,.035) 62%, rgba(213,230,164,.46));
   --lift: 0 30px 60px -28px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.12), inset 0 -22px 40px -26px rgba(213,230,164,.3);
 }
-:root.light {
-  --glass: linear-gradient(158deg, rgba(255,255,255,.85), rgba(255,255,255,.45) 55%, rgba(213,230,164,.28));
-  --edge: linear-gradient(152deg, rgba(255,255,255,1), rgba(40,56,37,.14) 35%, rgba(40,56,37,.08) 65%, rgba(133,156,88,.5));
-  --lift: 0 26px 50px -32px rgba(40,56,37,.4), inset 0 1px 0 #fff;
-}
-/* surfaces that sit on dark scenery keep the dark glass in both themes */
+/* surfaces that sit on dark scenery get a darker glass */
 .hero, .floor, .history, .nav {
   --glass: linear-gradient(158deg, rgba(241,240,230,.12), rgba(213,230,164,.04) 38%, rgba(10,16,10,.62) 100%);
   --edge: linear-gradient(152deg, rgba(255,255,255,.6), rgba(255,255,255,.12) 28%, rgba(255,255,255,.04) 62%, rgba(213,230,164,.52));
@@ -194,7 +187,6 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 50; pointer-event
 .room-tabs button { display: block; padding: 8px 18px; border: 0; border-radius: 99px; background: none; color: inherit; font: 14px var(--sans); white-space: nowrap; cursor: pointer; transition: background .25s, color .25s; }
 .room-tabs button:hover { background: color-mix(in srgb, var(--text) 10%, transparent); }
 .room-tabs button[aria-selected="true"] { color: var(--accent); }
-:root.light .room-tabs button[aria-selected="true"] { font-weight: 600; }  /* the olive accent alone reads faint on ivory */
 
 .deck { position: relative; min-width: 0; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 24px; background: var(--bg); }
 .deck > .tabpanel { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; min-height: 0; margin: 0; overflow: auto; visibility: hidden; opacity: 0; }
@@ -276,7 +268,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 50; pointer-event
 .room { color: #f1f0e6; background: #101a0d; }
 .deck > .room.tabpanel { display: grid; }
 .room h2 { font-size: clamp(28px, 2.6vw, 40px); }
-.room h2 em, .herbarium h2 em { color: var(--spore); }
+.room h2 em { color: var(--spore); }
 .room .eyebrow { margin-bottom: 12px; color: var(--spore); }
 .side { display: flex; flex-direction: column; gap: 16px; min-height: 0; overflow: auto; padding: 30px 28px; border-left: 1px solid rgba(213,230,164,.14); }
 .side .eyebrow { margin-bottom: -6px; }
@@ -288,7 +280,7 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 50; pointer-event
 /* growth bench */
 .deck > .bench.tabpanel { grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: minmax(0, 1fr); }
 .bench-view { position: relative; min-width: 0; min-height: 0; }
-.bench-view canvas, #scope-canvas, #sheet-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bench-view canvas, #scope-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sliders { display: grid; gap: 10px; }
 .sliders span { display: flex; justify-content: space-between; font: 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: #b3bba3; }
 .bench dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -361,23 +353,6 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 50; pointer-event
 .tiers p a { color: var(--spore); white-space: nowrap; }
 .tiers small { font: 10px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: #8e9a79; }
 
-/* herbarium sign-up */
-.herbarium { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 480px); justify-content: center; align-items: center; gap: clamp(32px, 7vw, 110px); padding: 110px 4.5vw; border-top: 1px solid var(--line); }
-.sheet { position: relative; height: 580px; background: #ece7d3; color: #2c2c1a; box-shadow: 0 40px 70px -34px #000; rotate: -1.2deg; }
-.sheet > i { position: absolute; z-index: 1; width: 70px; height: 20px; background: rgba(190,170,120,.55); }
-.sheet > i:first-child { left: calc(50% - 90px); bottom: 17%; rotate: -24deg; }
-.sheet > i:nth-child(2) { left: calc(50% - 20px); top: 40%; rotate: 18deg; }
-.sheet figcaption { position: absolute; right: 18px; bottom: 18px; display: flex; flex-direction: column; padding: 10px 14px; border: 1px solid #8d8a6a; background: #f5f1e0; font: 10px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
-.sheet figcaption b { font: italic 400 17px var(--serif); text-transform: none; letter-spacing: 0; }
-/* inside the form, so undo the input-row layout it gives its divs */
-#join .species-picks { display: flex; flex-wrap: wrap; margin-top: 20px; gap: 6px; padding: 0; border: 0; background: none; box-shadow: none; }
-#join .species-picks button { padding: 7px 13px; border: 1px solid rgba(133,156,88,.45); border-radius: 99px; background: none; color: inherit; font: 12px var(--mono); cursor: pointer; }
-#join .species-picks button[aria-pressed="true"] { background: #d5e6a4; border-color: #d5e6a4; color: #111910; }
-.herbarium p { margin-top: 16px; color: var(--muted); }
-.herbarium form > div { display: flex; gap: 8px; margin-top: 26px; }
-.herbarium input { flex: 1; min-width: 0; padding: 11px 20px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); }
-:root.light .herbarium h2 em { color: var(--accent); }
-.herbarium #join-status { font-size: 12.5px; }
 
 @media (max-width: 900px) {
   .rooms-head { padding: 64px 20px 24px; }
@@ -389,8 +364,6 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 50; pointer-event
   .tray canvas { flex: none; height: 300px; }
   .eyepiece { flex: none; height: 420px; }
   .tiers { position: relative; right: auto; bottom: auto; margin: -20px auto 20px; }
-  .herbarium { grid-template-columns: minmax(0, 1fr); padding: 70px 20px; }
-  .sheet { height: 460px; }
 }
 
 /* ================= centred header bar ================= */
@@ -405,10 +378,6 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 50; pointer-event
 .nav nav a { padding: 7px 15px; border-radius: 99px; font-size: 14px; transition: background .25s; }
 .nav nav a:hover { background: rgba(241,240,230,.1); }
 .nav nav a[aria-current] { color: #d5e6a4; }
-.nav-actions { display: flex; }
-.nav-actions button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
-.nav-actions button:hover { background: rgba(241,240,230,.1); }
-.nav-actions svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 
 /* ================= floating data cards ================= */
 .gauge { position: absolute; width: clamp(200px, 18.4vw, 340px); aspect-ratio: 327 / 317; container-type: inline-size; cursor: grab; touch-action: none; user-select: none; animation: bob 9s ease-in-out infinite; }
@@ -451,3 +420,43 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 50; pointer-event
 
 /* a shared link jumps to the panel itself: leave room for the switcher above it */
 @media (min-width: 901px) { .deck > .tabpanel { scroll-margin-top: 85px; } }
+
+/* ================= two quiet sections: nothing to operate ================= */
+.intro { padding: clamp(96px, 15vh, 168px) 24px; background: #f1f0e6; color: #111910; text-align: center; }
+.intro h2 { max-width: 15em; margin: 0 auto; font-size: clamp(40px, 5vw, 74px); font-weight: 400; line-height: 1.02; text-wrap: balance; }
+.intro h2 em { color: #5f7a2e; }
+.intro > p { max-width: 34em; margin: 28px auto 0; font-size: 18px; line-height: 1.6; color: #4b563f; text-wrap: pretty; }
+.plates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 4vw, 60px); width: min(1080px, 100%); margin: clamp(56px, 9vh, 96px) auto 0; }
+.plates figure { margin: 0; }
+.plates figure:nth-child(2) { translate: 0 36px; }
+.plates canvas { display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: 999px 999px 14px 14px; background: #e7e5d5; }
+.plates figcaption { padding: 22px 8px 0; }
+.plates h3 { font-size: 28px; font-weight: 400; }
+.plates figcaption p { max-width: 24em; margin: 8px auto 0; line-height: 1.6; color: #4b563f; }
+.stillness { position: relative; display: grid; place-items: center; min-height: max(560px, 82svh); padding: 80px 24px; overflow: hidden; background: #aebd9b; color: #111910; text-align: center; }
+.stillness canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stillness div { position: relative; align-self: start; margin-top: 4vh; }
+.stillness h2 { font-size: clamp(40px, 5vw, 72px); font-weight: 400; line-height: 1.02; text-wrap: balance; }
+.stillness h2 em { color: #34491a; }
+.stillness p { max-width: 30em; margin: 22px auto 0; font-size: 17px; line-height: 1.6; color: #26331c; text-wrap: pretty; }
+.stillness a { display: inline-block; margin-top: 28px; padding-bottom: 3px; border-bottom: 1px solid currentColor; font-size: 16px; }
+@media (max-width: 900px) {
+  .plates { grid-template-columns: minmax(0, 320px); justify-content: center; gap: 48px; }
+  .plates figure:nth-child(2) { translate: none; }
+}
+
+/* the sign-up: carries straight on from the nearest ridge of the landscape above */
+.signup { position: relative; margin-top: -1px; padding: clamp(88px, 14vh, 150px) 24px; background: #22331d; color: #f1f0e6; text-align: center; }
+.signup h2 { font-size: clamp(38px, 4.4vw, 62px); font-weight: 400; line-height: 1.02; text-wrap: balance; }
+.signup h2 em { color: #d5e6a4; }
+.signup p { margin-top: 18px; color: #c3ccb0; line-height: 1.6; }
+.signup form { display: flex; gap: 8px; width: min(440px, 100%); margin: 34px auto 0; padding: 6px; border-radius: 99px; background: rgba(241,240,230,.08); box-shadow: inset 0 0 0 1px rgba(213,230,164,.22); }
+.signup form:focus-within { box-shadow: inset 0 0 0 1px #d5e6a4; }
+.signup input { flex: 1; min-width: 0; padding: 10px 18px; border: 0; outline: 0; background: none; color: inherit; font: 16px var(--sans); }
+.signup input::placeholder { color: #9aa688; }
+.signup button { flex: none; padding: 11px 28px; border: 0; border-radius: 99px; background: #d5e6a4; color: #111910; font: 500 15px var(--sans); cursor: pointer; }
+.signup #join-status { margin-top: 18px; font-size: 13px; }
+
+/* the see-inside lens (js/scenes.js moves it; what it shows is rendered in WebGL) */
+.lens { position: absolute; left: 0; top: 0; z-index: 1; margin: 0; border-radius: 50%; pointer-events: none; opacity: 0; transform: translate(-50%, -50%);
+  border: 1px solid rgba(214,244,200,.8); box-shadow: 0 0 0 4px rgba(10,20,12,.45), 0 0 34px rgba(150,240,160,.28), inset 0 0 30px rgba(120,230,170,.22), inset 8px 10px 22px rgba(255,255,255,.14); }

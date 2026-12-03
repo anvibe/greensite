@@ -118,7 +118,6 @@ function openSearch() {
   dispatchEvent(new CustomEvent('opentab', { detail: 'studies' }));
   search.focus({ preventScroll: true });
 }
-$('#nav-search').addEventListener('click', openSearch);
 addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();

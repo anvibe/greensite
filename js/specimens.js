@@ -7,6 +7,9 @@ import { seeded, fbm } from './util.js';
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .6, metalness: .05, side: THREE.DoubleSide, ...o });
 export const mesh = (geo, material, pos) => { const m = new THREE.Mesh(geo, material); if (pos) m.position.set(...pos); return m; };
+/* how a part looks as glass: leaf (veins, from uv), vessel, shell, filament (thin and dense), ribbed (a cap) */
+export const GLASS = { leaf: 0, vessel: 1, shell: 2, filament: 3, ribbed: 4 };
+const as = (kind, m) => { m.userData.glass = GLASS[kind]; return m; };
 export const tube = (points, radius, material, segments = 40) =>
   mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), segments, radius, 8), material);
 const ease = (x) => 1 - Math.pow(1 - THREE.MathUtils.clamp(x, 0, 1), 3);
@@ -24,6 +27,14 @@ export function bladeGeometry(length, width, curl = .15) {
   return g;
 }
 
+/* What the glass interior needs for each vertex: how far along the plant it is (aGrow, 0 at the soil),
+   and where it lies on its own leaf or stem (aInk: along, across, 1 for stem). */
+function inkable(geo, grow, stem = 0) {
+  const n = geo.attributes.position.count, uv = geo.attributes.uv;
+  geo.setAttribute('aGrow', new THREE.Float32BufferAttribute(Array.from({ length: n }, (_, i) => grow(i)), 1));
+  geo.setAttribute('aInk', new THREE.Float32BufferAttribute(Array.from({ length: n }, (_, i) => [uv.getX(i), uv.getY(i), stem]).flat(), 3));
+}
+
 /* one frond: a bowed stem carrying paired leaflets */
 export function frond(reach, rise, leaflets, material, stemMaterial, roll = 0, leafScale = .3) {
   const spine = new THREE.CatmullRomCurve3([V(), V(reach * .25, rise * .75), V(reach * .62, rise), V(reach, rise * .68)]);
@@ -33,6 +44,7 @@ export function frond(reach, rise, leaflets, material, stemMaterial, roll = 0, l
     const len = reach * leafScale * Math.sin(Math.PI * Math.min(.95, t * .85 + .1)) * (1 - t * .35);
     for (const side of [-1, 1]) {
       const leaf = bladeGeometry(len, len * .3);
+      inkable(leaf, (k) => t * .78 + (leaf.attributes.position.getX(k) / len) * .22); // read before the leaf is turned
       leaf.rotateY(-side * 1.15);
       leaf.rotateX(roll); // tip the blade towards the viewer
       leaf.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(1), V(dir.x, dir.y, 0).normalize()));
@@ -41,7 +53,9 @@ export function frond(reach, rise, leaflets, material, stemMaterial, roll = 0, l
     }
   }
   const g = new THREE.Group();
-  g.add(mesh(mergeGeometries(parts), material), mesh(new THREE.TubeGeometry(spine, 30, .028, 6), stemMaterial));
+  const stalk = new THREE.TubeGeometry(spine, 30, .028, 6);
+  inkable(stalk, (k) => stalk.attributes.uv.getX(k) * .8, 1);
+  g.add(mesh(mergeGeometries(parts), material), mesh(stalk, stemMaterial));
   return g;
 }
 
@@ -89,13 +103,13 @@ function fungi() {
     }
     cap.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     cap.computeVertexNormals();
-    m.add(mesh(cap, capMat));
+    m.add(as('ribbed', mesh(cap, capMat)));
     const blades = Array.from({ length: 54 }, (_, i) => {
       const b = new THREE.PlaneGeometry(r * .86, r * .2, 6, 1).translate(r * .52, 0, 0), q = b.attributes.position;
       for (let k = 0; k < q.count; k++) q.setY(k, q.getY(k) * (q.getY(k) < 0 ? Math.sin(Math.PI * q.getX(k) / r) : 0) + .06 * r * (1 - q.getX(k) / r));
       return b.rotateY((i / 54) * Math.PI * 2);
     });
-    m.add(mesh(mergeGeometries(blades), gill));
+    m.add(as('leaf', mesh(mergeGeometries(blades), gill)));
     m.position.set(x, y, z);
     m.rotation.z = lean;
     group.add(m, tube([V(x * .25, -2.9, z * .3), V(x * .55 - lean, (y - 2.9) * .5, z * .8), V(x, y + .1, z)], .07 + r * .07, stem));
@@ -133,12 +147,12 @@ function seeds() {
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, dir));
     attached.push(g);
   }
-  head.add(mesh(mergeGeometries(attached), silk), mesh(new THREE.IcosahedronGeometry(.34, 3), core));
+  head.add(as('filament', mesh(mergeGeometries(attached), silk)), mesh(new THREE.IcosahedronGeometry(.34, 3), core));
   head.position.y = .1;
   group.add(head, tube([V(.35, -2.9), V(-.2, -1.8, .1), V(0, -.8), V(0, 0)], .055, mat('#8aa05a')));
   for (let i = 0; i < 12; i++) {
     const s = new THREE.Group();
-    s.add(mesh(base, silk), mesh(new THREE.SphereGeometry(.04, 6, 6), husk));
+    s.add(as('filament', mesh(base, silk)), mesh(new THREE.SphereGeometry(.04, 6, 6), husk));
     s.scale.setScalar(.55);
     group.add(s);
     drifting.push({ s, off: rnd(), y: (rnd() - .4) * 2.4, z: (rnd() - .5) * 2.4, speed: .06 + rnd() * .05 });
@@ -164,7 +178,7 @@ function microbes() {
   const wall = mat('#bfe8d8', { emissive: '#2c6b57', emissiveIntensity: .8, roughness: .2 });
   const green = mat('#8fb83f', { emissive: '#33480c', roughness: .4 });
   const glass = mat('#9fd9d0', { transparent: true, opacity: .16, roughness: .05, depthWrite: false });
-  for (const [r, w] of [[2.15, .05], [1.95, .02], [1.1, .018], [.35, .04]]) disc.add(mesh(new THREE.TorusGeometry(r, w, 10, 140), wall));
+  for (const [r, w] of [[2.15, .05], [1.95, .02], [1.1, .018], [.35, .04]]) disc.add(as('vessel', mesh(new THREE.TorusGeometry(r, w, 10, 140), wall)));
   disc.add(mesh(new THREE.SphereGeometry(2.1, 48, 24).scale(1, 1, .16), glass));
   const ribs = [], spines = [];
   for (let i = 0; i < 64; i++) {
@@ -172,7 +186,7 @@ function microbes() {
     ribs.push(new THREE.CylinderGeometry(.012, .02, end - .35, 5).translate(0, .35 + (end - .35) / 2, 0).rotateZ(a));
     spines.push(new THREE.ConeGeometry(.025, .3 + rnd() * .15, 5).translate(0, 2.34, 0).rotateZ(a));
   }
-  disc.add(mesh(mergeGeometries(ribs), wall), mesh(mergeGeometries(spines), wall));
+  disc.add(as('vessel', mesh(mergeGeometries(ribs), wall)), as('vessel', mesh(mergeGeometries(spines), wall)));
   const cells = Array.from({ length: 230 }, () => {
     const a = rnd() * 6.283, r = .45 + Math.sqrt(rnd()) * 1.4;
     return new THREE.SphereGeometry(.035 + rnd() * .075, 10, 8).scale(1, 1.5, .7).rotateZ(a - Math.PI / 2).translate(Math.cos(a) * r, Math.sin(a) * r, (rnd() - .5) * .35);
@@ -257,7 +271,7 @@ function flower() {
         return V(u * len, v * v * half * .55 + u * u * .35, v * half);
       })), 14, .006, 3));
       const swing = new THREE.Group(), turn = new THREE.Group();
-      swing.add(mesh(g, petalMat), mesh(mergeGeometries(veins), vein));
+      swing.add(as('leaf', mesh(g, petalMat)), as('vessel', mesh(mergeGeometries(veins), vein)));
       turn.rotation.y = (i / count) * Math.PI * 2 + ring * .4;
       turn.add(swing);
       head.add(turn);

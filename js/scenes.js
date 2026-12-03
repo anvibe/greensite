@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createEnvironment, ground as groundAt } from './environment.js';
 import { createFraming } from './framing.js';
+import { addGlass } from './glass.js';
 import { uniforms, surfaceCloud, spores, atmosphere, dissolvable } from './particles.js';
 import { SPECIMENS, V, mat, mesh, bladeGeometry } from './specimens.js';
 import { forestFloor } from './mycelium.js';
@@ -67,9 +68,9 @@ function hero() {
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), .3, .45, .9));
   composer.addPass(new OutputPass());
 
-  /* a warm pool of light on the specimen, casting real shadows onto the forest floor */
-  const sun = new THREE.SpotLight('#f1f6d2', 95, 22, .46, .85, 2);
-  sun.position.set(-3.4, FLOOR + 6.5, SPOT + 3);
+  /* a warm pool of light falling on the specimen from above, casting real shadows onto the forest floor */
+  const sun = new THREE.SpotLight('#f4f8d8', 112, 22, .4, .8, 2);
+  sun.position.set(-.5, FLOOR + 8, SPOT + .9);
   sun.target.position.set(0, FLOOR + .8, SPOT);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1536, 1536);
@@ -139,16 +140,20 @@ function hero() {
   const framing = createFraming();
   scene.add(framing.group);
 
-  /* light shafts */
+  /* a shaft of light falling straight down onto the specimen: narrow at the canopy, wide at the soil */
   const shaftMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: uniforms.uTime },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTime: uniforms.uTime },
     vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'uniform float uTime; varying vec2 u; void main(){ float a=pow(sin(u.x*3.14159),3.)*u.y*(1.-pow(u.y,8.)); a*=.78+.22*sin(u.x*23.+uTime*.7)*sin(u.x*9.-uTime*.4); gl_FragColor=vec4(.85,.92,.48,a*.12); }',
+    fragmentShader: `uniform float uTime; varying vec2 u;
+      void main(){ float a = pow(max(sin(u.x * 3.14159), 0.), 2.4) * smoothstep(0., .2, u.y) * (.4 + .6 * u.y);
+        a *= .74 + .26 * sin(u.x * 27. + uTime * .55) * sin(u.x * 11. - uTime * .35);   // slow streaks
+        gl_FragColor = vec4(.86, .94, .6, a * .16); }`,
   });
-  for (let i = 0; i < 4; i++) {
-    const s = mesh(new THREE.PlaneGeometry(.4 + i * .28, 13), shaftMat, [-2.2 + i * .55, 2.8, 1 - i * .15]);
-    s.rotation.z = .55 + i * .045;
-    scene.add(s);
+  for (const [top, bottom, x, z] of [[.5, 4.2, 0, -.9], [.3, 2.4, -.12, -.5], [.18, 1.3, .1, .9]]) {
+    /* uv is interpolated per triangle, so a finer strip keeps the trapezoid's streaks straight */
+    const fine = new THREE.PlaneGeometry(1, 9, 1, 24), p = fine.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * THREE.MathUtils.lerp(bottom, top, p.getY(i) / 9 + .5));
+    scene.add(mesh(fine, shaftMat, [x, FLOOR + 4.7, SPOT + z]));
   }
 
   const narrowScreen = innerWidth < 900, density = narrowScreen ? .45 : 1;
@@ -167,6 +172,18 @@ function hero() {
   const HOLD = 7;
   const switcher = document.querySelector('.switcher'), progress = switcher.querySelector('.slide-progress');
   let held = 0;
+  /* a glass specimen turns back to glass before the next one takes its place */
+  let leaving = null, alive = 1, lived = 0;   // lived: the specimen's own clock, which only runs while it is alive
+  const lens = section.querySelector('.lens');
+  const drawnFirst = () => uniforms.uGlass.value > .5;
+  function go(i, { auto = false } = {}) {
+    const to = (i + SPECIMENS.length) % SPECIMENS.length;
+    if (leaving) { leaving.to = to; leaving.auto = auto; return; }
+    if (!drawnFirst()) return show(to, { auto });
+    held = 0;
+    progress.style.scale = '0 1';
+    leaving = { to, auto, t: 0, length: auto ? 2 : 1.4, from: alive };
+  }
 
   function show(i, { first = false, auto = false } = {}) {
     held = 0;
@@ -190,14 +207,18 @@ function hero() {
     cloud = surfaceCloud(current, Math.round(24000 * density));
     cloud.renderOrder = 20;
     turn.add(current, cloud);
+    uniforms.uGlass.value = reduced ? 0 : 1;
+    lived = spin = 0;
+    cloud.visible = !uniforms.uGlass.value;       // no particles on a glass specimen
+    alive = uniforms.uGlass.value ? 0 : 1;
+    if (uniforms.uGlass.value) addGlass(current);
     shed.userData.set(specimen.emitters);
-    intro = first ? 5.2 : 3;
+    intro = first ? 5.4 : 4.8;
     age = reduced ? intro + 10 : 0;
     document.querySelector('#specimen-name').setAttribute('aria-live', auto ? 'off' : 'polite'); // don't announce every slide
     document.querySelector('#specimen-name').textContent = name;
     document.querySelector('#specimen-note').textContent = `${name} — ${behaviour}`;
     document.querySelector('#specimen-count').textContent = `Specimen ${two(index + 1)} / ${two(SPECIMENS.length)}`;
-    dispatchEvent(new CustomEvent('specimen', { detail: index }));
     redraw?.();
   }
 
@@ -223,7 +244,9 @@ function hero() {
     rig.position.set(0, FLOOR + .78 * potScale + 2.9 * scale, SPOT);
     rig.scale.setScalar(scale);
     air.position.y = eye - .5;
-    specimen.tick(uniforms.uTime.value, Math.min(1, age / (intro * 1.15)));
+    /* the glass body holds still and complete; it only starts to breathe once it is alive */
+    lived += dt * alive;
+    specimen.tick(uniforms.uGlass.value ? lived : uniforms.uTime.value, uniforms.uGlass.value ? 1 : Math.min(1, age / (intro * 1.15)));
 
     /* intro: gather the points, then let the solid surface sweep outward */
     const k = Math.min(age / intro, 1);
@@ -231,7 +254,27 @@ function hero() {
     uniforms.uAssemble.value = Math.min(k / .42, 1);
     uniforms.uReveal.value = k >= 1 ? 50 : sweep * 6.6 * rig.scale.x; // life grows up from the soil
     uniforms.uGlow.value = 1 - THREE.MathUtils.smoothstep(k, .82, 1);
-    shed.material.uniforms.uSpray.value = .55 + .45 * (index === 1 ? 1 : .4);
+    if (uniforms.uGlass.value) {
+      const step = THREE.MathUtils.smoothstep;
+      uniforms.uAssemble.value = 1;
+      uniforms.uReveal.value = 50;
+      uniforms.uGlow.value = 0;
+      if (leaving) {                              // back to glass, then the sap drains down into the soil
+        const gone = Math.min(1, leaving.t / leaving.length);
+        alive = leaving.from * (1 - step(gone, 0, .6));
+        uniforms.uDrawn.value = THREE.MathUtils.lerp(1.05, -.45, step(gone, .6, 1));
+      } else {                                    // sap traces it from the roots, a pause, then life fills it
+        uniforms.uDrawn.value = THREE.MathUtils.lerp(-.45, 1.05, step(age, .1, 2.2));
+        alive = step(age, intro - 2, intro);
+      }
+      /* the sweep runs in screen space, from just under the bowl's rim to above the highest tip */
+      const base = new THREE.Vector3(0, FLOOR + .4 * potScale, SPOT).project(camera).y;
+      const tip = new THREE.Vector3(0, FLOOR + .8 * potScale + 4.7 * scale, SPOT).project(camera).y;
+      uniforms.uLine.value = alive >= 1 ? 2 : alive <= 0 ? -2 : THREE.MathUtils.lerp(base, tip, alive);
+      current.traverse((o) => { if (o.isMesh && !o.userData.ghost) o.castShadow = o.userData.casts && alive > .6; });
+      glow.intensity = .6 + 1.6 * alive;
+    } else glow.intensity = 2.2;
+    shed.material.uniforms.uSpray.value = uniforms.uGlass.value ? (index === 1 ? alive : 0) : .55 + .45 * (index === 1 ? 1 : .4); // glass: only the fungi shed spores
 
     eased.x += (pointer.x - eased.x) * Math.min(1, dt * 3);
     eased.y += (pointer.y - eased.y) * Math.min(1, dt * 3);
@@ -253,32 +296,48 @@ function hero() {
     if (hovering) uniforms.uBrush.value.lerp(cursorAt.set(pointer.x, pointer.y), reduced ? 1 : Math.min(1, dt * 12));
 
     composer.render();
+
+    /* the lens: a ring that follows the cursor while it sees inside */
+    const looking = drawnFirst() ? uniforms.uHover.value : 0;
+    lens.style.opacity = looking;
+    if (looking) {
+      const at = uniforms.uBrush.value;
+      lens.style.width = lens.style.height = `${.218 * h}px`;
+      lens.style.translate = `${(at.x + 1) / 2 * w}px ${(1 - at.y) / 2 * h}px`;
+    }
   };
 
   loop(canvas, (t) => {
     const dt = Math.max(0, Math.min(t - (now || t), .05)); now = t;
     uniforms.uTime.value = t;
     age += dt;
+    if (leaving) {
+      leaving.t += dt;
+      if (leaving.t >= leaving.length + .1) {
+        const { to, auto } = leaving;
+        leaving = null;
+        show(to, { auto });
+      }
+    }
     if (age > intro) delete section.dataset.intro;
-    if (!paused && drag === null) spin += dt * .2;
+    if (!paused && drag === null) spin += dt * .2 * (drawnFirst() ? alive : 1);   // holds still while it is glass
     const swing = index === 0 || index === 3 || index === 5; // flat forms sway instead of spinning
     turn.rotation.y = swing ? Math.sin(spin * 1.4) * .3 : spin;
     rig.rotation.set(.03, 0, 0);
     frame(dt);
 
     /* the slideshow waits while someone is exploring the specimen or using the keyboard on the switcher */
-    const waiting = paused || reduced || drag !== null || age < intro || uniforms.uHover.value > 0 || switcher.querySelector(':focus-visible');
+    const waiting = paused || reduced || leaving || drag !== null || age < intro || uniforms.uHover.value > 0 || switcher.querySelector(':focus-visible');
     if (!waiting) {
       held += dt;
       progress.style.scale = `${Math.min(1, held / HOLD)} 1`;
-      if (held >= HOLD) show(index + 1, { auto: true });
+      if (held >= HOLD) go(index + 1, { auto: true });
     }
   });
 
   redraw = () => { if (reduced) requestAnimationFrame(() => { turn.rotation.y = index === 0 || index === 3 || index === 5 ? 0 : spin; frame(1); }); };
   if (!reduced) section.dataset.intro = 'on';
   show(0, { first: true });
-  addEventListener('pickspecimen', (e) => { if (e.detail !== index) show(e.detail); });
 
   section.addEventListener('pointermove', (e) => {
     const r = section.getBoundingClientRect();
@@ -289,7 +348,7 @@ function hero() {
     else redraw();
   });
   section.addEventListener('pointerleave', () => { hovering = false; pointer.x = pointer.y = 0; uniforms.uPointer.value.set(9, 9); redraw(); });
-  document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => show(index + Number(b.dataset.step))));
+  document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => go((leaving ? leaving.to : index) + Number(b.dataset.step))));
   const pause = document.querySelector('#pause');
   const label = () => { pause.textContent = paused ? '▶' : '❚❚'; pause.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow'); };
   pause.addEventListener('click', () => { paused = !paused; label(); });

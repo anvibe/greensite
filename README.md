@@ -10,8 +10,8 @@ Run: `python3 -m http.server 5178 --bind 127.0.0.1` and open http://localhost:51
 - `js/particles.js`: spores, atmosphere and the grow-in effect
 - `js/mycelium.js`: the click-to-grow forest floor
 - `js/scenes.js`: the hero scene
-- `js/main.js`: theme switch, hero gauges, memberships
-- `js/bench.js`, `js/drawers.js`, `js/scope.js`, `js/herbarium.js`: growth bench, seed drawers, microscope, sign-up sheet
+- `js/main.js`: hero gauges, memberships
+- `js/bench.js`, `js/drawers.js`, `js/scope.js`: growth bench, seed drawers, microscope
 
 Three.js 0.170 is self-hosted in `vendor/three/` (MIT, licence included); the page makes no third-party requests. Figures and prices are placeholders.
 
@@ -23,8 +23,12 @@ Five rooms share one screen: the buttons in `#explore` switch between them (`js/
 
 Type: Instrument Serif, Instrument Sans and IBM Plex Mono, self-hosted in `fonts/` with their SIL Open Font License files.
 
-The hero runs as a slideshow (7 s per grown specimen; arrows and pause in the switcher; off with reduced motion). The sign-up sheet shows the same species, and picking one there changes the hero too.
+The hero runs as a slideshow (7 s per grown specimen; arrows and pause in the switcher; off with reduced motion). The sign-up is a plain email field; it is a demo and sends nothing.
 
-The header is one compact centred glass bar (logo mark, links, theme, drawer search; on narrow screens the links are hidden). The two hero cards are liquid-glass blobs whose outlines and wave lines are animated in `js/main.js`; they can be dragged and are hidden on narrow screens.
+The header is one compact centred glass bar (logo mark and links; on narrow screens only the logo shows). The two hero cards are liquid-glass blobs whose outlines and wave lines are animated in `js/main.js`; they can be dragged and are hidden on narrow screens.
 
 The five rooms sit in a centred block with a compact glass switcher centred above them, under the section subtitle. A page refresh returns to the hero.
+
+Two quiet sections frame the rooms: an introduction with three still plates (after the hero) and a misty landscape (before the sign-up sheet). Both are drawn once by `js/still.js`; the plant drawings live in `js/press.js`.
+
+Every specimen has a glass interior (`js/glass.js`): it arrives see-through with sap rising from its roots, fills with life, and the cursor is a lens that sees inside. Parts without their own `aGrow` / `aInk` attributes get them from their height and their `GLASS` kind (`js/specimens.js`). The particle assembly is no longer used, except for the still view with reduced motion.

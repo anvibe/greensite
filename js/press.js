@@ -1,16 +1,4 @@
-/* Herbarium: a pressed specimen of the chosen species, varied by whatever you type. Nothing leaves the page. */
-import { fit, loop, seeded, reduced } from './util.js';
-
-const $ = (s) => document.querySelector(s);
-const canvas = $('#sheet-canvas'), input = $('#join-input');
-let text = '', started = 0, clock = 0;
-
-const hash = (s) => [...s].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
-const KIND = ['silvestris', 'umbrosa', 'minor', 'aurea', 'noctis', 'pluvialis'];
-/* the same six species, in the same order, as the hero */
-const SPECIES = [['Fern', 'Filix'], ['Fungi', 'Sporula'], ['Seeds', 'Semina'], ['Microorganisms', 'Vitrea'], ['Moss', 'Muscella'], ['Bloom', 'Lumina']];
-let species = 0;
-
+/* Pressed-specimen drawings, used by the sign-up sheet and the still plates. */
 /* Every press takes (ctx, w, h, rnd, part, hue). part(from) is how far a piece has grown, 0..1.
    Random numbers are drawn whether or not a piece shows yet, so nothing jumps while it grows. */
 const STEM = '#5d5a2e';
@@ -44,7 +32,7 @@ function curve(ctx, from, bend, to, k, color, width) {
   });
 }
 
-const PRESS = [
+export const PRESS = [
   function fern(ctx, w, h, rnd, part, hue) {
     const base = [w * .5, h * .82];
     for (const [i, [dx, top]] of [[-.34, .36], [.33, .3], [-.17, .18], [.19, .15], [.01, .08]].entries()) {
@@ -177,48 +165,3 @@ const PRESS = [
     }
   },
 ];
-
-function draw(t) {
-  clock = t;
-  const { ctx, w, h } = fit(canvas);
-  const seed = hash(text || 'spora'), rnd = seeded(seed + species * 101);
-  const grown = reduced ? 1 : Math.min(1, (t - started) / 2.2);
-  const part = (from) => Math.min(1, Math.max(0, (grown - from) * 2.8));
-  ctx.lineCap = ctx.lineJoin = 'round';
-  PRESS[species](ctx, w, h, rnd, part, 66 + (seed % 40));
-
-  const [name, genus] = SPECIES[species];
-  $('#sheet-name').textContent = `${genus} ${KIND[(seed >>> 4) % 6]}`;
-  $('#sheet-no').textContent = `${name} · No. ${String((seed + species) % 10000).padStart(4, '0')}`;
-}
-
-const redraw = loop(canvas, draw);
-const regrow = () => { started = clock; redraw(); };
-const picks = $('.species-picks');
-picks.innerHTML = SPECIES.map(([name]) => `<button type="button">${name}</button>`).join('');
-function choose(i) {
-  species = i;
-  [...picks.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
-  canvas.setAttribute('aria-label', `A pressed specimen: ${SPECIES[i][0]}`);
-  regrow();
-}
-/* choosing here turns the hero to the same species, and the other way round */
-[...picks.children].forEach((b, i) => b.addEventListener('click', () => {
-  choose(i);
-  dispatchEvent(new CustomEvent('pickspecimen', { detail: i }));
-}));
-addEventListener('specimen', (e) => { if (e.detail !== species) choose(e.detail); });
-choose(0);
-
-let wait;
-input.addEventListener('input', () => {
-  clearTimeout(wait);
-  wait = setTimeout(() => { text = input.value.trim().toLowerCase(); regrow(); }, 250);
-});
-$('#join').addEventListener('submit', (e) => {
-  e.preventDefault();
-  clearTimeout(wait);
-  text = input.value.trim().toLowerCase();
-  regrow();
-  $('#join-status').textContent = 'Pressed and labelled. This is a demo: nothing was sent.';
-});

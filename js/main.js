@@ -1,10 +1,8 @@
-/* Page chrome that does not need WebGL: theme switch, hero gauges and the mycelium memberships. */
+/* Page chrome that does not need WebGL: hero gauges and the mycelium memberships. */
 import { loop, reduced } from './util.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
-
-$('#theme').addEventListener('click', () => document.documentElement.classList.toggle('light'));
 
 /* gauges */
 if (!reduced) setInterval(() => {
@@ -80,3 +78,10 @@ $$('[data-tier]').forEach((button) => button.addEventListener('click', () => {
   $('#tier-text').textContent = text;
   for (let i = 0; i < spores; i++) $('#sow').click();
 }));
+
+/* sign-up: a demo, so the address is never sent anywhere */
+$('#join').addEventListener('submit', (e) => {
+  e.preventDefault();
+  e.target.reset();
+  $('#join-status').textContent = 'Thank you. This is a demo, so nothing was sent or saved.';
+});

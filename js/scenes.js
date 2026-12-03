@@ -231,7 +231,7 @@ function hero() {
     uniforms.uRes.value.set(Math.floor(w * ratio), Math.floor(h * ratio));
     /* a level camera this high puts the foot of the bowl near the bottom of the screen */
     const eye = FLOOR + (narrow ? 1.95 : 2.67);
-    const potScale = (narrow ? .62 : 1) * FIT;
+    const potScale = (narrow ? .62 : .9) * FIT;   // wide screens: leave clear air under the button
     const scale = [.6, .41, .46, .44, .6, .56][index] * potScale;
     plinth.position.set(0, FLOOR, SPOT);
     plinth.scale.setScalar(potScale);

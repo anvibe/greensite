@@ -1,4 +1,4 @@
-/* Still pictures for the two quiet sections: drawn once, and again only if their size changes. */
+/* Still pictures for the quiet sections and the footer: drawn once, and again only if their size changes. */
 import { fit, seeded } from './util.js';
 import { PRESS } from './press.js';
 
@@ -46,5 +46,32 @@ still(mist, (ctx, w, h) => {
     const veil = ctx.createLinearGradient(0, h * (base - .06), 0, h * (base + .08));
     veil.addColorStop(0, 'rgba(233,236,220,0)'); veil.addColorStop(1, `rgba(233,236,220,${base > .95 ? 0 : .38})`);
     ctx.fillStyle = veil; ctx.fillRect(0, h * (base - .06), w, h * .14);
+  }
+});
+
+/* the roots under the footer's name: they start along the ground line and fork on the way down */
+still(document.querySelector('#roots'), (ctx, w, h) => {
+  const rnd = seeded(47);
+  ctx.lineCap = 'round';
+  const root = (x, y, angle, length, width, depth) => {
+    const bend = (rnd() - .5) * .9;
+    const mx = x + Math.cos(angle + bend) * length * .5, my = y + Math.sin(angle + bend) * length * .5;
+    const ex = mx + Math.cos(angle - bend * .6) * length * .5, ey = my + Math.abs(Math.sin(angle - bend * .6)) * length * .5;
+    ctx.strokeStyle = `rgba(190,232,130,${Math.max(.1, .72 - depth * .14)})`;
+    ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
+    if (depth < 4 && ey < h * .94) {
+      for (const side of [-1, 1]) root(ex, ey, 1.5708 + side * (.25 + rnd() * .75), length * (.62 + rnd() * .22), width * .62, depth + 1);
+    } else {                                              // a bead of sap at the tip
+      ctx.fillStyle = 'rgba(224,250,170,.8)';
+      ctx.beginPath(); ctx.arc(ex, ey, 1 + rnd() * 1.4, 0, 6.2832); ctx.fill();
+    }
+  };
+  ctx.shadowColor = 'rgba(170,235,120,.7)';
+  ctx.shadowBlur = 9;
+  const count = Math.max(4, Math.round(w / 190));
+  for (let i = 0; i < count; i++) {
+    const x = w * (.1 + .8 * (i + .5 + (rnd() - .5) * .5) / count);
+    root(x, 0, 1.5708 + (rnd() - .5) * .5, h * (.26 + rnd() * .16), 2.6, 0);
   }
 });

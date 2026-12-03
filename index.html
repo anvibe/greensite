@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spora · A living observatory</title>
+  <meta name="description" content="Spora is a fictional digital botanical observatory: living specimens, growth data and a mycelium network you can grow.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23d5e6a4' d='M11 2h2v8l7-4 1 2-7 4 7 4-1 2-7-4v8h-2v-8l-7 4-1-2 7-4-7-4 1-2 7 4z'/></svg>">
+  <link rel="preload" href="fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    /* a refresh starts again at the hero; a link someone shares to a room still opens it */
+    history.scrollRestoration = 'manual';
+    if (performance.getEntriesByType('navigation')[0]?.type === 'reload') history.replaceState(null, '', location.pathname + location.search);
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/build/three.module.min.js",
+                   "three/addons/": "./vendor/three/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 24 24"><path d="M11 2h2v8l7-4 1 2-7 4 7 4-1 2-7-4v8h-2v-8l-7 4-1-2 7-4-7-4 1-2 7 4z"/></symbol>
+    <!-- outlines of the two floating cards; js/main.js fills and animates them -->
+    <clipPath id="blob1" clipPathUnits="objectBoundingBox"><path/></clipPath>
+    <clipPath id="blob2" clipPathUnits="objectBoundingBox"><path/></clipPath>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbffe6"/><stop offset=".28" stop-color="#d9f08a" stop-opacity=".7"/><stop offset=".55" stop-color="#b6d95c" stop-opacity=".45"/><stop offset=".78" stop-color="#d9f08a" stop-opacity=".8"/><stop offset="1" stop-color="#f6ffc4"/></linearGradient>
+  </svg>
+
+  <header class="nav">
+    <div class="bar">
+      <a class="brand" href="#home" aria-label="Spora home"><svg aria-hidden="true"><use href="#mark"/></svg></a>
+      <nav aria-label="Main">
+        <a href="#home" aria-current="page">Explore</a><a href="#features">Species</a><a href="#studies">Research</a><a href="#history">Journal</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" id="theme" aria-label="Toggle light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100"/></svg></button>
+        <button type="button" id="nav-search" aria-label="Search the seed drawers"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <canvas id="hero-gl" aria-label="Rotating 3D botanical specimen. Drag to turn it."></canvas>
+
+      <div class="hero-copy">
+        <h1><span>Life, in all</span><span><em>its forms.</em></span></h1>
+        <p>Discover the invisible systems, extraordinary structures and quiet intelligence of nature.</p>
+        <a class="cta" href="#history">Begin exploring<i>↗</i></a>
+      </div>
+
+      <div class="hero-foot">
+        <div class="count"><span id="specimen-count">Specimen 001 / 006</span><span id="specimen-note">Fern — Procedural growth</span></div>
+      </div>
+
+      <article class="gauge g1">
+        <div class="skin" aria-hidden="true">
+          <svg class="wave" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+          <svg class="edge" viewBox="0 0 1 1" preserveAspectRatio="none"><path class="glow"/><path class="rim"/></svg>
+        </div>
+        <h3>Growth<br>Rate</h3>
+        <svg viewBox="0 0 24 24" class="icon-line" aria-hidden="true"><path d="M12 21v-9M12 12C12 7 8 5 4 5c0 5 3 7 8 7ZM12 12c0-5 4-7 8-7 0 5-3 7-8 7"/></svg>
+        <output><b id="growth">4.4</b> mm / day</output>
+      </article>
+      <article class="gauge g2">
+        <div class="skin" aria-hidden="true">
+          <span class="bars"><i style="--h:22"></i><i style="--h:30"></i><i style="--h:38"></i><i style="--h:46"></i><i style="--h:56"></i><i style="--h:64"></i><i style="--h:48"></i><i style="--h:70"></i><i style="--h:76"></i><i style="--h:84"></i><i style="--h:92"></i><i style="--h:100"></i></span>
+          <svg class="edge" viewBox="0 0 1 1" preserveAspectRatio="none"><path class="glow"/><path class="rim"/></svg>
+        </div>
+        <h3>Humidity<br>&amp; Light</h3>
+        <svg viewBox="0 0 24 24" class="icon-line" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11ZM9 14.500a3 3 0 0 0 3 3"/></svg>
+        <output><b id="humidity">84</b> % RH</output>
+      </article>
+
+      <div class="switcher">
+        <button data-step="-1" aria-label="Previous species">‹</button>
+        <span id="specimen-name" aria-live="polite">Fern</span>
+        <button data-step="1" aria-label="Next species">›</button>
+        <button id="pause" aria-label="Pause slideshow">❚❚</button>
+        <i class="slide-progress" aria-hidden="true"></i>
+      </div>
+    </section>
+
+    <header class="rooms-head">
+      <h2>Five rooms, <em>all alive.</em></h2>
+      <p>Pick one. Everything inside can be grown, turned or searched.</p>
+    </header>
+
+    <div class="explorer" id="explore">
+      <ul class="room-tabs" role="tablist" aria-label="Observatory rooms" aria-orientation="horizontal">
+        <li role="presentation"><button type="button" role="tab" id="tab-history" aria-controls="history" aria-selected="true" tabindex="0">Succession</button></li>
+        <li role="presentation"><button type="button" role="tab" id="tab-access" aria-controls="access" aria-selected="false" tabindex="-1">Mycelium</button></li>
+        <li role="presentation"><button type="button" role="tab" id="tab-features" aria-controls="features" aria-selected="false" tabindex="-1">Growth bench</button></li>
+        <li role="presentation"><button type="button" role="tab" id="tab-studies" aria-controls="studies" aria-selected="false" tabindex="-1">Seed drawers</button></li>
+        <li role="presentation"><button type="button" role="tab" id="tab-instruments" aria-controls="instruments" aria-selected="false" tabindex="-1">Microscope</button></li>
+      </ul>
+      <div class="deck">
+        <section class="history tabpanel active" role="tabpanel" aria-labelledby="tab-history" id="history">
+          <canvas id="succession-gl" aria-label="A block of forest floor around a fallen beech. Drag to turn it."></canvas>
+          <header class="succ-head">
+            <span class="eyebrow">Ecosystem evolution</span>
+            <h2>What a fallen tree <em>becomes</em></h2>
+            <p>One plot, ten years. Move through time, drag to turn it.</p>
+          </header>
+          <dl class="succ-readouts">
+            <div><dt>Moss cover</dt><dd><b id="r-moss">4</b> %</dd></div>
+            <div><dt>Fungal species</dt><dd><b id="r-fungi">2</b></dd></div>
+            <div><dt>Tallest sapling</dt><dd><b id="r-height">0.0</b> m</dd></div>
+            <small>Illustrative data</small>
+          </dl>
+          <div class="succ-foot">
+            <p id="year-note" aria-live="polite"></p>
+            <div class="timeline">
+              <button type="button" id="play" aria-label="Pause the years">❚❚</button>
+              <output id="year-now" for="year">2016</output>
+              <div class="track">
+                <input type="range" id="year" min="2016" max="2026" step="0.01" value="2016" aria-label="Year">
+                <div class="marks"><button type="button" data-year="2016" style="--at:0.0">2016</button><button type="button" data-year="2018" style="--at:0.2">2018</button><button type="button" data-year="2021" style="--at:0.5">2021</button><button type="button" data-year="2024" style="--at:0.8">2024</button><button type="button" data-year="2026" style="--at:1.0">2026</button></div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="floor tabpanel" role="tabpanel" aria-labelledby="tab-access" id="access">
+          <canvas id="floor-gl" aria-label="Forest floor. Click to grow a mycelium network."></canvas>
+          <div class="floor-copy">
+            <span class="eyebrow">The mycelium network</span>
+            <h2>Click anywhere.<br><em>Watch life emerge.</em></h2>
+            <button class="pill" id="sow">Sow a spore</button>
+            <p id="floor-status" role="status"></p>
+          </div>
+          <div class="tiers">
+            <div class="tier-row" role="group" aria-label="Membership"><button type="button" data-tier="spore" aria-pressed="true"><i class="spores s1" aria-hidden="true"></i><b>Spore</b><em>Free</em></button><button type="button" data-tier="hypha" aria-pressed="false"><i class="spores s2" aria-hidden="true"></i><b>Hypha</b><em>$16 / mo</em></button><button type="button" data-tier="network" aria-pressed="false"><i class="spores s3" aria-hidden="true"></i><b>Network</b><em>$44 / mo</em></button></div>
+            <p><span id="tier-text" aria-live="polite">Wander every room and keep a field notebook.</span> <a href="#waitlist">Join ↓</a></p>
+            <small>Choosing one sows its spores. Sample pricing, USD.</small>
+          </div>
+        </section>
+        <section class="bench room tabpanel" role="tabpanel" aria-labelledby="tab-features" id="features">
+          <div class="bench-view"><canvas id="bench-canvas" aria-label="A seedling and its roots, shown in cross-section"></canvas></div>
+          <div class="side">
+            <span class="eyebrow">Growth bench</span>
+            <h2>Raise a <em>seedling</em></h2>
+            <div class="sliders">
+              <label><span>Day<output id="o-day">24</output></span><input type="range" id="b-day" min="0" max="60" value="24" step="0.1"></label>
+              <label><span>Light<output id="o-light">70</output></span><input type="range" id="b-light" min="0" max="100" value="70" step="1"></label>
+              <label><span>Water<output id="o-water">58</output></span><input type="range" id="b-water" min="0" max="100" value="58" step="1"></label>
+              <label><span>Warmth<output id="o-warmth">21</output></span><input type="range" id="b-warmth" min="0" max="40" value="21" step="1"></label>
+            </div>
+            <button type="button" class="act" id="b-grow">Let it grow</button>
+            <p class="advice" id="b-advice" aria-live="polite"></p>
+            <dl>
+              <div><dt>Stage</dt><dd id="b-stage">Seed</dd></div>
+              <div><dt>Leaves</dt><dd id="b-leaves">0</dd></div>
+              <div><dt>Root depth</dt><dd><span id="b-root">0</span> cm</dd></div>
+              <div><dt>Oxygen</dt><dd><span id="b-oxygen">0</span> µmol</dd></div>
+            </dl>
+            <small>A toy model, not horticultural advice.</small>
+          </div>
+        </section>
+        <section class="drawers room tabpanel" role="tabpanel" aria-labelledby="tab-studies" id="studies">
+          <div class="cabinet-side">
+            <span class="eyebrow">Seed drawers</span>
+            <h2>Open a <em>discovery</em></h2>
+            <label class="finder">⌕<input id="search" type="search" placeholder="Search the cabinet" aria-label="Search the cabinet"><kbd>⌘ K</kbd></label>
+            <div id="cabinet"></div>
+            <p id="no-results" hidden>No drawer matches that search.</p>
+          </div>
+          <article class="tray" aria-live="polite">
+            <canvas id="find-art" aria-hidden="true"></canvas>
+            <div><small id="find-tag"></small><h3 id="find-title"></h3><p id="find-text"></p></div>
+          </article>
+        </section>
+        <section class="scope room tabpanel" role="tabpanel" aria-labelledby="tab-instruments" id="instruments">
+          <div class="eyepiece">
+            <canvas id="scope-canvas" tabindex="0" aria-label="Microscope view. Drag or use arrow keys to move the slide; tap or press Enter to identify."></canvas>
+            <div class="objectives" role="group" aria-label="Magnification"><button type="button" data-zoom="0.6" aria-pressed="false">10×</button><button type="button" data-zoom="1" aria-pressed="true">40×</button><button type="button" data-zoom="2" aria-pressed="false">100×</button></div>
+          </div>
+          <div class="side">
+            <span class="eyebrow">Microscope</span>
+            <h2>Search a drop <em>of water</em></h2>
+            <p class="advice" id="scope-status" role="status">Drag the slide. Tap anything alive.</p>
+            <ul id="found"></ul>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="herbarium" id="waitlist">
+      <figure class="sheet">
+        <i aria-hidden="true"></i><i aria-hidden="true"></i>
+        <canvas id="sheet-canvas" aria-label="A pressed specimen of the chosen species"></canvas>
+        <figcaption><b id="sheet-name"></b><span id="sheet-no"></span><span>Coll. Spora observatory</span></figcaption>
+      </figure>
+      <form id="join">
+        <span class="eyebrow">Early access</span>
+        <h2>Press your own <em>specimen</em></h2>
+        <p>Choose a species, then type a name or an email. Every spelling grows a different specimen.</p>
+        <div class="species-picks" role="group" aria-label="Species"></div>
+        <div><input id="join-input" required maxlength="60" placeholder="your name or email" aria-label="Name or email"><button class="act">Press it</button></div>
+        <p id="join-status" role="status">A demo form. Nothing you type leaves this page.</p>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <div>
+      <a class="brand" href="#home">spora<svg><use href="#mark"/></svg></a>
+      <p>A fictional living observatory: part digital botanical museum, part experimental laboratory.</p>
+    </div>
+    <ul><li>Explore</li><li><a href="#home">Specimens</a></li><li><a href="#history">Succession</a></li><li><a href="#access">Mycelium</a></li></ul>
+    <ul><li>Species</li><li><a href="#features">Growth bench</a></li><li><a href="#instruments">Microscope</a></li></ul>
+    <ul><li>Research</li><li><a href="#studies">Seed drawers</a></li><li><a href="#access">Membership</a></li><li><a href="#waitlist">Join</a></li></ul>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/scenes.js"></script>
+  <script type="module" src="js/tabs.js"></script>
+  <script type="module" src="js/succession.js"></script>
+  <script type="module" src="js/bench.js"></script>
+  <script type="module" src="js/drawers.js"></script>
+  <script type="module" src="js/scope.js"></script>
+  <script type="module" src="js/herbarium.js"></script>
+</body>
+</html>

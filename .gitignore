@@ -1,0 +1,4 @@
+# local backups and editor settings
+_*/
+.claude/
+.DS_Store

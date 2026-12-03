@@ -78,7 +78,7 @@ kbd { font: 11px var(--mono); color: var(--muted); }
 .floor-copy button { pointer-events: auto; margin-top: 22px; }
 #floor-status { margin-top: 14px; font: 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: #a4ae92; }
 
-/* footer: below the forest floor. The name sits on the ground line and its roots run down (js/still.js) */
+/* footer: below the forest floor. The name rests on the ground line */
 .soil { position: relative; overflow: hidden; padding: clamp(64px, 10vh, 110px) 0 28px; background: #0a0f08; color: #f1f0e6; }
 .soil-top, .soil-end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 32px; padding: 0 4.5vw; }
 .soil-line { max-width: 11em; font: 400 clamp(28px, 3.2vw, 46px)/1.1 var(--serif); text-wrap: balance; }
@@ -87,10 +87,9 @@ kbd { font: 11px var(--mono); color: var(--muted); }
 .soil ul { list-style: none; font-size: 13.5px; line-height: 2.1; color: #a9b494; }
 .soil li:first-child { margin-bottom: 8px; font: 11px var(--mono); text-transform: uppercase; color: #f1f0e6; }
 .soil a:hover { color: #d5e6a4; }
-.ground { position: relative; margin-top: clamp(36px, 6vh, 72px); text-align: center; }
+.ground { margin-top: clamp(36px, 6vh, 72px); padding-bottom: clamp(36px, 6vw, 90px); text-align: center; }
 .wordmark { position: relative; z-index: 1; font: italic 400 clamp(130px, 31vw, 520px)/.74 var(--serif); letter-spacing: -.03em; padding-right: .03em; user-select: none;
   background: linear-gradient(#f1f0e6 20%, #d5e6a4 58%, #5d7a2c); -webkit-background-clip: text; background-clip: text; color: transparent; }
-#roots { display: block; width: 100%; height: clamp(150px, 17vw, 270px); margin-top: -.5px; border-top: 1px solid rgba(213,230,164,.28); }
 .soil-end { padding-top: 22px; border-top: 1px solid rgba(213,230,164,.12); font: 11px var(--mono); color: #7f8a6c; }
 
 /* hero chrome waits for the specimen to take shape */
@@ -377,8 +376,8 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 50; pointer-event
 .brand { display: flex; align-items: center; gap: 4px; font-size: 27px; letter-spacing: -.02em; }
 .brand svg { width: 15px; height: 15px; align-self: flex-start; margin-top: 8px; fill: #d5e6a4; }
 .nav .brand { justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(213,230,164,.14); transition: background .25s, rotate .6s; }
-.nav .brand:hover { background: rgba(213,230,164,.26); rotate: 45deg; }
-.nav .brand svg { width: 17px; height: 17px; align-self: center; margin: 0; }
+.nav .brand:hover { background: rgba(213,230,164,.26); rotate: -14deg; }
+.nav .brand svg { width: 24px; height: 24px; align-self: center; margin: 0; }
 .nav nav { display: flex; gap: 2px; }
 .nav nav a { padding: 7px 15px; border-radius: 99px; font-size: 14px; transition: background .25s; }
 .nav nav a:hover { background: rgba(241,240,230,.1); }

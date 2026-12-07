@@ -34,3 +34,5 @@ Two quiet sections frame the rooms: an introduction with three still plates (aft
 Every specimen has a glass interior (`js/glass.js`): it arrives see-through with sap rising from its roots, fills with life, and the cursor is a lens that sees inside. Parts without their own `aGrow` / `aInk` attributes get them from their height and their `GLASS` kind (`js/specimens.js`). The particle assembly is no longer used, except for the still view with reduced motion.
 
 The footer sits below ground: a large wordmark resting above the closing line.
+
+Below the hero, sections rise softly into view as you scroll (`js/reveal.js`); nothing animates with reduced motion.

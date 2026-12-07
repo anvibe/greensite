@@ -466,3 +466,22 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 50; pointer-event
 /* the see-inside lens (js/scenes.js moves it; what it shows is rendered in WebGL) */
 .lens { position: absolute; left: 0; top: 0; z-index: 1; margin: 0; border-radius: 50%; pointer-events: none; opacity: 0; transform: translate(-50%, -50%);
   border: 1px solid rgba(214,244,200,.8); box-shadow: 0 0 0 4px rgba(10,20,12,.45), 0 0 34px rgba(150,240,160,.28), inset 0 0 30px rgba(120,230,170,.22), inset 8px 10px 22px rgba(255,255,255,.14); }
+
+/* ================= motion across the page (js/reveal.js marks what to reveal) ================= */
+.reveal { opacity: 0; translate: 0 34px; filter: blur(8px);
+  transition: opacity 1.1s var(--delay, 0ms), translate 1.3s var(--delay, 0ms) cubic-bezier(.2,.7,.2,1), filter 1.1s var(--delay, 0ms); }
+.reveal.in { opacity: 1; translate: none; filter: none; }
+.deck.reveal, .room-tabs.reveal { filter: none; }             /* blur would flatten the glass and the canvases */
+.wordmark.reveal { translate: 0 18%; transition-duration: 1.6s, 1.8s, 1.6s; }
+.plates figure.reveal canvas { scale: .94; transition: scale 1.6s var(--delay, 0ms) cubic-bezier(.2,.7,.2,1); }
+.plates figure.reveal.in canvas { scale: 1; }
+
+/* the specimen switcher rises in with the rest of the hero */
+.hero .switcher { animation: lift 1.2s 2.4s cubic-bezier(.2,.7,.2,1) both; }   /* translate, so the phone centring (transform) is kept */
+@keyframes lift { from { opacity: 0; translate: 0 20px; } }
+
+/* gentle feedback on links and buttons */
+.soil a, .room-tabs button, .cta { transition: color .3s, background .3s, translate .3s; }
+.soil ul a { display: inline-block; }
+.soil ul a:hover { translate: 3px 0; }
+.cta:hover { translate: 0 -2px; }

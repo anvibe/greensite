@@ -336,7 +336,6 @@ function hero() {
   });
 
   redraw = () => { if (reduced) requestAnimationFrame(() => { turn.rotation.y = index === 0 || index === 3 || index === 5 ? 0 : spin; frame(1); }); };
-  if (!reduced) section.dataset.intro = 'on';
   show(0, { first: true });
 
   section.addEventListener('pointermove', (e) => {
